@@ -13,13 +13,16 @@ const columns = await Promise.all(slices.map(async ([who, x], i) => {
   const { width } = await img.clone().toBuffer({ resolveWithObject: true }).then(r => r.info);
   return { input: await img.extract({ left: Math.round((width - col) * x), top: 0, width: col, height: H }).toBuffer(), left: i * col, top: 0 };
 }));
-const logo = await sharp('public/Broadway_Logo.png').trim().resize({ width: 620 }).toBuffer({ resolveWithObject: true });
+// The logo sits small and low in the middle, below Dilip's and Vidyuth's faces.
+const logo = await sharp('public/Broadway_Logo.png').trim().resize({ width: 420 }).toBuffer({ resolveWithObject: true });
+const logoLeft = Math.round((W - logo.info.width) / 2), logoTop = H - logo.info.height - 48;
+const cy = logoTop + logo.info.height / 2;
 // A soft pool of shadow under the logo so it reads over any of the photographs.
 const shade = Buffer.from(`<svg width="${W}" height="${H}"><defs><radialGradient id="g" cx="50%" cy="50%" r="50%">
   <stop offset="0" stop-color="#0c0c0f" stop-opacity=".5"/><stop offset=".6" stop-color="#0c0c0f" stop-opacity=".25"/><stop offset="1" stop-color="#0c0c0f" stop-opacity="0"/></radialGradient></defs>
-  <ellipse cx="${W/2}" cy="${H/2}" rx="520" ry="260" fill="url(#g)"/></svg>`);
+  <ellipse cx="${W/2}" cy="${cy}" rx="360" ry="170" fill="url(#g)"/></svg>`);
 await sharp({ create: { width: W, height: H, channels: 3, background: '#0c0c0f' } })
-  .composite([...columns, { input: shade }, { input: logo.data, left: Math.round((W - logo.info.width) / 2), top: Math.round((H - logo.info.height) / 2) }])
+  .composite([...columns, { input: shade }, { input: logo.data, left: logoLeft, top: logoTop }])
   .jpeg({ quality: 86, mozjpeg: true }).toFile('public/og.jpg');
 
 // Icons: "TBA" set like the logo (pink face, black and mint offsets, tilted)
