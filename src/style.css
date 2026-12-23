@@ -120,11 +120,13 @@ main > section:not(.hero) { padding: var(--section) var(--pad) 0 }
 main > section:last-child { padding-bottom: var(--section) }
 main > .about { padding-top: clamp(64px, 7vw, 128px) }
 
-.about { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gutter); align-items: center }
-.collage { grid-column: 1 / span 5 }
+.about { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gutter) }
+/* Full bleed: the collage runs edge to edge, out through the page padding */
+.collage { grid-column: 1 / -1; margin: 0 calc(-1 * var(--pad)) clamp(48px, 6vw, 112px) }
 .collage img { display: block; width: 100%; height: auto }
-.about .text { grid-column: 7 / -1 }
-.about h2 { margin-bottom: var(--gap-lg) }
+.about .text { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start }
+.about h2 { grid-column: 1 / span 6; grid-row: 1 / span 2 }
+.about .lede, .about details { grid-column: 7 / -1 }
 .lede { font-size: clamp(19px, 1.5vw, 26px); line-height: 1.45; max-width: 36em; text-wrap: pretty }
 details { margin-top: 28px; max-width: 40em }
 details p { color: var(--ink-2); margin-bottom: 1em; text-wrap: pretty }
@@ -247,7 +249,10 @@ footer a:hover { color: var(--pink) }
   nav { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: 8px; font-size: 12px; letter-spacing: .02em }
   .socials a { width: 40px }
   .about .collage, .about .text, .release, .music iframe, .download, .facts, .bio, .contact { grid-column: 1 / -1 }
-  .about .collage { max-width: 520px; margin-bottom: var(--gap-lg) }
+  .about .collage { margin-bottom: var(--gap-lg) }
+  .about .collage img { aspect-ratio: 4 / 3; object-fit: cover; object-position: 40% 50% }
+  .about h2 { grid-column: 1 / -1; grid-row: auto; margin-bottom: var(--gap-lg) }
+  .about .lede, .about details { grid-column: 1 / -1 }
   .download { grid-row: auto }
   .music iframe { margin-top: var(--gap-lg) }
   .films { grid-template-columns: 1fr; row-gap: 40px }

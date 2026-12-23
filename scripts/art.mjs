@@ -11,10 +11,13 @@ const smooth = (a,b,x) => { const t = Math.min(1,Math.max(0,(x-a)/(b-a))); retur
 // photocopy, everything in shadow becomes a flat ink inside a stepped block,
 // and a few cells are re-screened as a halftone of the same photograph.
 // steps[row] is the first block column in that row (a staircase); mirror
-// flips the staircase to climb the other way.
-async function collage({ src, crop, size:[W, H], cell, steps, mirror = false, block, dots, halftone, solid = [], out }) {
+// flips the staircase to climb the other way. extra adds more staircases in
+// other inks (the first that covers a cell wins). A halftone cell is 'col,row'
+// in the dots ink, or ['col,row', ink].
+async function collage({ src, crop, size:[W, H], cell, steps, mirror = false, block, extra = [], dots, halftone, solid = [], out, small }) {
   const photo = await sharp(src).rotate().extract(crop).resize(W, H).greyscale().normalise().raw().toBuffer();
-  const screens = new Set(halftone), solids = new Map(solid);
+  const screens = new Map(halftone.map(h => typeof h === 'string' ? [h, dots] : h)), solids = new Map(solid);
+  const stairs = [{ steps, mirror, block }, ...extra];
   const art = Buffer.alloc(W*H*3), cols = W/cell, pitch = Math.round(cell/10), dot = pitch*.53;
   for (let y=0; y<H; y++) for (let x=0; x<W; x++) {
     const i = y*W+x, row = Math.floor(y/cell), col = Math.floor(x/cell), key = `${col},${row}`;
@@ -24,21 +27,30 @@ async function collage({ src, crop, size:[W, H], cell, steps, mirror = false, bl
       // Dot area follows the photograph's tone, with a floor so cells over
       // shadow still read as a screen.
       const u = x%pitch - pitch/2, v = y%pitch - pitch/2;
-      art.set(Math.hypot(u,v) < 1 + dot*Math.sqrt(.22 + .78*tone/255) ? ink[dots] : ink.bg, i*3);
+      art.set(Math.hypot(u,v) < 1 + dot*Math.sqrt(.22 + .78*tone/255) ? ink[screens.get(key)] : ink.bg, i*3);
       continue;
     }
-    const ground = (mirror ? cols-1-col : col) >= steps[row] ? ink[block] : ink.bg;
+    const stair = stairs.find(s => (s.mirror ? cols-1-col : col) >= s.steps[row]);
+    const ground = stair ? ink[stair.block] : ink.bg;
     const lit = smooth(28, 78, tone), grey = Math.min(255, tone*1.08);
     art.set(ground.map((c,k) => Math.round(c*(1-lit) + Math.min(255,grey*[1,.985,.95][k])*lit)), i*3);
   }
-  await sharp(art, { raw:{ width:W, height:H, channels:3 } }).webp({ quality:86 }).toFile(out);
+  const image = sharp(art, { raw:{ width:W, height:H, channels:3 } });
+  await image.clone().webp({ quality:86 }).toFile(out);
+  if (small) await image.clone().resize(small).webp({ quality:86 }).toFile(out.replace('.webp', `-${small}.webp`));
 }
 
-// The guitarist, for About.
+// The band over the crowd, full width across About: a 2:1 slice of the
+// shot from the back of the room, 16 × 8 cells. The silhouetted crowd turns to
+// flat ink, cobalt stepping up from the left and pink from the right, while
+// the lit stage stays photocopy; the screened cells keep clear of faces.
 await collage({
-  src:'raw/Gallery/DSC_3275.jpg', crop:{ left:1739, top:0, width:3220, height:4024 },
-  size:[960, 1200], cell:120, steps:[7,6,6,4,4,3,3,2,1,1], block:'cobalt', dots:'red',
-  halftone:['0,2','1,2','1,3','2,4','7,8','6,9'], solid:[['7,0','yellow']], out:'public/collage.webp',
+  src:'raw/Gallery/DSC_8018 (1).jpg', crop:{ left:0, top:84, width:3366, height:1683 },
+  size:[2400, 1200], cell:150, small:1200,
+  steps:[14,14,13,14,13,8,7,6], mirror:true, block:'cobalt',
+  extra:[{ steps:[15,14,14,13,12,10,9,10], block:'pink' }],
+  dots:'red', halftone:['1,6','2,6','2,7','0,2', ['0,0','yellow'], ['1,0','yellow'], ['12,7','mint'], ['13,7','mint'], ['14,4','cobalt'], ['15,5','cobalt'], ['9,1','pink']],
+  solid:[['7,0','red'], ['15,7','yellow'], ['4,7','mint']], out:'public/about.webp',
 });
 
 // The line-up: one 4:5 portrait each, every member with their own ink.
