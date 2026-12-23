@@ -47,7 +47,7 @@ const schema = {
     {
       '@type': 'MusicAlbum', '@id': `${home}#no-act`, name: album.title, datePublished: album.released,
       albumReleaseType: 'https://schema.org/EPRelease', albumProductionType: 'https://schema.org/StudioAlbum',
-      byArtist: { '@id': band }, url: album.bandcamp, sameAs: [profiles.Spotify], genre: ['Post-punk'],
+      byArtist: { '@id': band }, url: album.bandcamp, sameAs: [album.spotify], genre: ['Post-punk'],
       numTracks: album.tracks.length,
       // Name-your-price on Bandcamp, so free to download.
       offers: { '@type': 'Offer', url: album.bandcamp, price: 0, priceCurrency: 'INR', availability: 'https://schema.org/InStock' },
@@ -146,7 +146,7 @@ const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Ga
           <p class="meta"><span>{album.kind}</span><span>{album.year}</span></p>
           <p class="next"><span>Next</span>{status}</p>
           <div class="buttons">
-            <a class="button primary" href={profiles.Spotify} target="_blank" rel="noopener"><Spotify /> Open in Spotify</a>
+            <a class="button primary" href={album.spotify} target="_blank" rel="noopener"><Spotify /> Open in Spotify</a>
             <a class="button" href={album.bandcamp} target="_blank" rel="noopener"><Bandcamp /> Free on Bandcamp</a>
           </div>
         </div>

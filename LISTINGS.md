@@ -27,7 +27,7 @@ Everything below comes from the site and the No Act Bandcamp page.
 **External links:**
 - https://thebroadwayaddicts.com/ (official homepage)
 - https://thebroadwayaddicts.bandcamp.com/ (Bandcamp)
-- Spotify **artist** link (open the band on Spotify → Share → Copy link to artist)
+- https://open.spotify.com/artist/4ZECUidTWBbeVdheUtrZOH (Spotify)
 - https://youtube.com/@thebroadwayaddicts1209 (YouTube)
 - https://www.instagram.com/thebroadwayaddicts/ (social network)
 - https://www.facebook.com/TheBroadwayAddicts/ (social network)
@@ -110,7 +110,7 @@ When it's saved, copy the band's **MBID**: the long code in its URL, `musicbrain
 | inception (P571) | June 2013 |
 | official website (P856) | https://thebroadwayaddicts.com/ |
 | MusicBrainz artist ID (P434) | acc289b8-8698-4ac2-b2f2-920c4eae4844 |
-| Spotify artist ID (P1902) | *the code after /artist/ in the Spotify artist link* |
+| Spotify artist ID (P1902) | 4ZECUidTWBbeVdheUtrZOH |
 | Bandcamp profile ID (P3283) | thebroadwayaddicts |
 | YouTube channel ID (P2397) | *the "UC…" channel ID: YouTube → the channel → About → Share channel → Copy channel ID* |
 | Instagram username (P2003) | thebroadwayaddicts |
