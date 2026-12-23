@@ -212,14 +212,14 @@ async function renderer(g: WebGL2RenderingContext) {
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
 
     // Look from the camera that took the photograph, with its field of view,
-    // cropped to cover the screen and pushed in a little so the orbit never
-    // shows the edge of the scan. Between scans the camera eases from one to
+    // pulled back a little so the scan's edges show and the trails smear
+    // them outward. Between scans the camera eases from one to
     // the other. Scrolling the pin dollies it into the room.
     const blend = smooth(.3, .7, .5 - .5 * Math.cos(time * Math.PI * 2 / 18000));
     const mix = (a: number, b: number) => a + (b - a) * blend;
     const ratio = width / height, tanX = mix(eyes[3], eyes[7]), tanY = tanX * 503 / 756;
-    let sx = 1.08 / tanX, sy = sx * ratio;
-    if (sy < 1.08 / tanY) { sy = 1.08 / tanY; sx = sy / ratio; }
+    let sx = .92 / tanX, sy = sx * ratio;
+    if (sy < .92 / tanY) { sy = .92 / tanY; sx = sy / ratio; }
     u = cloud.use();
     g.uniform2f(u.scale, sx, sy);
     g.uniform1f(u.distance, mix(eyes[2], eyes[6]) * (1 - scroll * .5));
