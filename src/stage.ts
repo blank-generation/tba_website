@@ -37,9 +37,11 @@ void main() {
   gl_Position = vec4(p.x * lens / aspect.x, p.y * lens / aspect.y, w * .1, w);
   vec3 c = mix(ink(frontInk), ink(aboveInk), t);
   float light = dot(c, vec3(.2126, .7152, .0722));
-  tint = clamp(mix(vec3(light), c, 1. + scream * .8) * (1.1 + scream * .2), 0., 1.);
-  // Halftone: dot area follows the tone of the point.
-  size = unit * lens / w * (.15 + 1.05 * sqrt(light)) * (1. + scream * .3);
+  // Lift the shadows: the players are mostly backlit against the screen.
+  tint = pow(clamp(mix(vec3(light), c, 1. + scream * .8) * (1.15 + scream * .2), 0., 1.), vec3(.8));
+  // Halftone: dot area follows the tone of the point. Even the brightest dot
+  // stays under the point spacing, so faces keep their edges.
+  size = unit * lens / w * (.3 + .52 * sqrt(light)) * (1. + scream * .3);
   gl_PointSize = size;
 }`;
 const dots = `#version 300 es
@@ -154,7 +156,7 @@ async function renderer(g: WebGL2RenderingContext) {
     // are the same length on every display. step 0 means a still frame.
     const frames = step / 16.67;
     g.uniform1f(u.zoom, (1.004 + scream * .012) ** frames);
-    g.uniform1f(u.keep, step ? (.78 + scream * .17) ** frames : 0);
+    g.uniform1f(u.keep, step ? (.62 + scream * .33) ** frames : 0);
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
 
     // Wide screens crop the sides a little to fill; tall ones keep most of the
@@ -167,7 +169,7 @@ async function renderer(g: WebGL2RenderingContext) {
     g.uniform1f(u.lens, lens);
     g.uniform1f(u.distance, distance);
     // One raster column (2/378 wide) in pixels at the focal plane; never
-    // under ~3.6 CSS px, so small screens get a bolder, overlapping print.
+    // under ~3.6 CSS px, so small screens still get legible dots.
     g.uniform1f(u.unit, Math.max(width / (378 * across), 3.6 * width / stage.clientWidth));
     g.uniform1f(u.yaw, .55 * Math.sin(time * .00021) + scroll * Math.PI * 1.1 + x * .25);
     g.uniform1f(u.pitch, .1 * Math.sin(time * .00013) + y * .12);
