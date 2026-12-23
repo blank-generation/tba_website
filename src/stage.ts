@@ -122,10 +122,36 @@ function program(g: WebGL2RenderingContext, vertex: string, fragment: string) {
   return { use: () => { g.useProgram(p); return uniforms; } };
 }
 
+// Fetch with progress for the loader. Without a length (or a body stream)
+// the bar just keeps stepping instead of counting.
+async function download(url: string, progress: (share: number) => void) {
+  const response = await fetch(url);
+  if (!response.ok) throw Error(`${url}: ${response.status}`);
+  const total = Number(response.headers.get('content-length'));
+  if (!total || !response.body) return response.arrayBuffer();
+  const reader = response.body.getReader(), parts: Uint8Array[] = [];
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    received += value.length;
+    progress(Math.min(1, received / total));
+  }
+  const all = new Uint8Array(received);
+  let at = 0;
+  for (const part of parts) { all.set(part, at); at += part.length; }
+  return all.buffer;
+}
+const counter = stage.querySelector('.loader output')!;
+function loaded(share: number) {
+  stage.classList.add('counted');
+  stage.style.setProperty('--l', String(share));
+  counter.textContent = `${Math.round(share * 100)}%`;
+}
+
 async function renderer(g: WebGL2RenderingContext) {
-  const response = await fetch(asset('stage.bin'));
-  if (!response.ok) return;
-  const head = await response.arrayBuffer();
+  const head = await download(asset('stage.bin'), loaded);
   const eyes = new Float32Array(head, 0, 8);
   let points = head.slice(32), count = points.byteLength / 16, spacing = 2;
   const cloud = program(g, cloudVertex, cloudFragment), fade = program(g, quad, echo), show = program(g, quad, copy);
@@ -253,6 +279,7 @@ async function renderer(g: WebGL2RenderingContext) {
     g.uniform1i(show.use().last, 0);
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
     canvas.hidden = false;
+    stage.classList.remove('loading');
   };
 }
 function smooth(a: number, b: number, v: number) {
@@ -264,7 +291,9 @@ let draw: Awaited<ReturnType<typeof renderer>>;
 function tick(now: number) {
   frame = 0;
   const step = Math.min(now - (last || now), 50);
-  clock += step;
+  // The clock only runs once there is something to draw, so a slow download
+  // still opens on the front view rather than partway through the cycle.
+  if (draw) clock += step;
   last = now;
   scroll += (progress - scroll) * .12;
   x += (pointerX - x) * .06;
@@ -276,7 +305,12 @@ function start() {
   if (reduced.matches) { last = 0; draw?.(0, 0); return; }
   if (!frame && visible) { last = 0; frame = requestAnimationFrame(tick); }
 }
-if (gl) renderer(gl).then(result => { draw = result; start(); }).catch(() => canvas.hidden = true);
+// Without WebGL2, or if the scan fails to load, the poster stays as it is.
+const fail = () => { canvas.hidden = true; stage.classList.remove('loading'); };
+if (gl) {
+  stage.classList.add('loading');
+  renderer(gl).then(result => { draw = result; start(); }).catch(fail);
+}
 canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); canvas.hidden = true; });
 canvas.addEventListener('webglcontextrestored', () => { if (gl) renderer(gl).then(result => { draw = result; start(); }); });
 new IntersectionObserver(([entry]) => {

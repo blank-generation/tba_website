@@ -49,8 +49,8 @@ await collage({
   size:[2400, 1200], cell:150, small:1200,
   steps:[14,14,13,14,13,8,7,6], mirror:true, block:'cobalt',
   extra:[{ steps:[15,14,14,13,12,10,9,10], block:'pink' }],
-  dots:'red', halftone:['1,6','2,6','2,7','0,2', ['0,0','yellow'], ['1,0','yellow'], ['12,7','mint'], ['13,7','mint'], ['14,4','cobalt'], ['15,5','cobalt'], ['9,1','pink']],
-  solid:[['7,0','red'], ['15,7','yellow'], ['4,7','mint']], out:'public/about.webp',
+  dots:'red', halftone:['0,2','0,3','1,3', ['0,0','yellow'], ['1,0','yellow'], ['12,7','mint'], ['13,7','mint'], ['14,4','cobalt'], ['15,5','cobalt'], ['9,1','pink']],
+  solid:[['7,0','red'], ['15,7','yellow'], ['15,3','mint']], out:'public/about.webp',
 });
 
 // The line-up: one 4:5 portrait each, every member with their own ink.

@@ -108,6 +108,7 @@ const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Ga
           <div class="stage" role="img" aria-label="Point cloud of The Broadway Addicts on stage, turning between a front view and a view from above">
             <img src={asset('front.webp')} alt="" fetchpriority="high" />
             <canvas hidden></canvas>
+            <div class="loader" aria-hidden="true"><b>{Array.from({length:14}, (_, i) => <i style={`--i:${(i+1)/14}`}></i>)}</b><span>Loading the band <output>0%</output></span></div>
           </div>
           <div class="meter" aria-hidden="true">
             <b>{Array.from({length:14}, (_, i) => <i style={`--i:${i/13}`}></i>)}</b>
@@ -124,8 +125,8 @@ const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Ga
 
       <section id="about" class="about">
         <figure class="collage" data-reveal><img src={asset('about.webp')} srcset={`${asset('about-1200.webp')} 1200w, ${asset('about.webp')} 2400w`} sizes="(max-width: 900px) 150vw, 100vw" loading="lazy" width="2400" height="1200" alt="The band on stage seen over the crowd, the silhouettes filled with flat cobalt and pink blocks and halftone dots" /></figure>
+        <h2>Post-punk<br/>from Chennai</h2>
         <div class="text">
-          <h2>Post-punk<br/>from Chennai</h2>
           <p class="lede">{bio[0]}</p>
           <details>
             <summary><span>Read more</span><span>Read less</span></summary>
