@@ -220,6 +220,9 @@ async function renderer(g: WebGL2RenderingContext) {
     const ratio = width / height, tanX = mix(eyes[3], eyes[7]), tanY = tanX * 503 / 756;
     let sx = .92 / tanX, sy = sx * ratio;
     if (sy < .92 / tanY) { sy = .92 / tanY; sx = sy / ratio; }
+    // On a tall screen covering crops away most of the band, so pull back
+    // further there and let the trails fill above and below.
+    if (ratio < 1) { sx *= ratio ** 1.1; sy *= ratio ** 1.1; }
     u = cloud.use();
     g.uniform2f(u.scale, sx, sy);
     g.uniform1f(u.distance, mix(eyes[2], eyes[6]) * (1 - scroll * .5));
