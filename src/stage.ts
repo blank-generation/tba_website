@@ -1,8 +1,9 @@
 import { asset } from './url';
-// The landing stage: the front and overhead depth scans of the band, morphing
-// point-for-point into each other while the cloud swings round in 3D. Frames
-// are never cleared: each one is drawn over a slightly zoomed, faded copy of
-// the last, so movement leaves echoes. Scrolling through the pinned section
+// The landing stage: the front and overhead depth scans of the band as square
+// points, breathing with slow noise and morphing point-for-point into each
+// other while the cloud swings round in 3D. Frames are never cleared: each one
+// is drawn over a slightly zoomed, faded copy of the last, so movement leaves
+// trails. Scrolling through the pinned section
 // spins the cloud, lengthens the echoes and closes the stepped mosaic.
 const hero = document.querySelector<HTMLElement>('.hero')!;
 const stage = hero.querySelector<HTMLElement>('.stage')!;
@@ -14,22 +15,43 @@ const paper = [.047, .047, .059]; // --bg
 let progress = 0, scroll = 0, pointerX = 0, pointerY = 0, x = 0, y = 0;
 let visible = true, frame = 0, clock = 0, last = 0;
 
-const points = `#version 300 es
+const cloudVertex = `#version 300 es
 layout(location=0) in vec3 front;
 layout(location=1) in uint frontInk;
 layout(location=2) in vec3 above;
 layout(location=3) in uint aboveInk;
-uniform float yaw, pitch, blend, lens, distance, unit, scream;
+uniform float yaw, pitch, blend, lens, distance, unit, spacing, scream, time;
 uniform vec2 aspect;
+// Where each scan's camera stood (xyz) and its median distance to the scene (w).
+uniform vec4 frontEye, aboveEye;
 out vec3 tint;
-out float size;
 vec3 ink(uint c) { return vec3(float(c >> 11), float((c >> 5) & 63u), float(c & 31u)) / vec3(31., 63., 31.); }
+float hash(vec3 p) {
+  uvec3 q = uvec3(ivec3(floor(p)) + 32768);
+  uint h = q.x * 73856093u ^ q.y * 19349663u ^ q.z * 83492791u;
+  h = (h ^ (h >> 13u)) * 1274126177u;
+  return float(h & 65535u) / 65535.;
+}
+float noise(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3. - 2. * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
 void main() {
   // The morph sweeps across the stage instead of every point leaving at once.
   float seed = fract(sin(float(gl_VertexID) * 12.9898) * 43758.5453);
   float wave = front.x * .25 + front.y * .15 + seed * .3;
   float t = smoothstep(0., 1., clamp(blend * 1.7 - .35 - wave, 0., 1.));
-  vec3 p = mix(front, above, t) * 2.;
+  vec3 p = mix(front, above, t);
+  vec4 eye = mix(frontEye, aboveEye, t);
+  // Breathing: three octaves of slow noise push each point along its line of
+  // sight, so the scene swells and settles like a depth estimate that won't sit still.
+  vec3 q = p * 2.2 + vec3(0., 0., time * .00009);
+  float n = noise(q) * .55 + noise(q * 2.1 + 7.3) * .3 + noise(q * 4.3 + 1.9) * .15 - .5;
+  vec3 ray = p - eye.xyz;
+  p = eye.xyz + ray * (1. + n * (.16 + scream * .25));
+  p *= 2.;
   float cy = cos(yaw), sy = sin(yaw), cp = cos(pitch), sp = sin(pitch);
   p = vec3(cy*p.x + sy*p.z, p.y, -sy*p.x + cy*p.z);
   p = vec3(p.x, cp*p.y - sp*p.z, sp*p.y + cp*p.z);
@@ -37,25 +59,16 @@ void main() {
   gl_Position = vec4(p.x * lens / aspect.x, p.y * lens / aspect.y, w * .1, w);
   vec3 c = mix(ink(frontInk), ink(aboveInk), t);
   float light = dot(c, vec3(.2126, .7152, .0722));
-  // Lift the shadows: the players are mostly backlit against the screen.
-  tint = pow(clamp(mix(vec3(light), c, 1. + scream * .8) * (1.15 + scream * .2), 0., 1.), vec3(.8));
-  // Halftone: dot area follows the tone of the point. Even the brightest dot
-  // stays under the point spacing, so faces keep their edges.
-  size = unit * lens / w * (.3 + .52 * sqrt(light)) * (1. + scream * .3);
-  gl_PointSize = size;
+  tint = clamp(mix(vec3(light), c, 1. + scream * .8) * (1.08 + scream * .2), 0., 1.);
+  // Square points as big as the pixel they came from: one raster pixel grows
+  // with distance from its camera, so far walls stay as solid as near faces.
+  gl_PointSize = clamp(unit * lens / w * length(ray) / eye.w * spacing * 1.35, 1., 48.);
 }`;
-const dots = `#version 300 es
-precision highp float;
-uniform vec3 paper;
+const cloudFragment = `#version 300 es
+precision mediump float;
 in vec3 tint;
-in float size;
 out vec4 color;
-void main() {
-  float r = distance(gl_PointCoord, vec2(.5)) * size;
-  float ink = 1. - smoothstep(size * .5 - 1., size * .5, r);
-  if (ink < .02) discard;
-  color = vec4(mix(paper, tint, ink), 1.);
-}`;
+void main() { color = vec4(tint, 1.); }`;
 const quad = `#version 300 es
 out vec2 uv;
 void main() {
@@ -97,20 +110,34 @@ function program(g: WebGL2RenderingContext, vertex: string, fragment: string) {
 async function renderer(g: WebGL2RenderingContext) {
   const response = await fetch(asset('stage.bin'));
   if (!response.ok) return;
-  const data = await response.arrayBuffer();
-  const count = data.byteLength / 16;
-  const cloud = program(g, points, dots), fade = program(g, quad, echo), show = program(g, quad, copy);
+  const head = await response.arrayBuffer();
+  const eyes = new Float32Array(head, 0, 8);
+  let points = head.slice(32), count = points.byteLength / 16, spacing = 2;
+  const cloud = program(g, cloudVertex, cloudFragment), fade = program(g, quad, echo), show = program(g, quad, copy);
   const vao = g.createVertexArray();
-  g.bindVertexArray(vao);
-  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
-  g.bufferData(g.ARRAY_BUFFER, data, g.STATIC_DRAW);
-  for (const slot of [0, 1]) {
-    g.enableVertexAttribArray(slot*2);
-    g.vertexAttribPointer(slot*2, 3, g.SHORT, true, 16, slot*8);
-    g.enableVertexAttribArray(slot*2 + 1);
-    g.vertexAttribIPointer(slot*2 + 1, 1, g.UNSIGNED_SHORT, 16, slot*8 + 6);
+  function upload(data: ArrayBuffer) {
+    g.bindVertexArray(vao);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+    g.bufferData(g.ARRAY_BUFFER, data, g.STATIC_DRAW);
+    for (const slot of [0, 1]) {
+      g.enableVertexAttribArray(slot*2);
+      g.vertexAttribPointer(slot*2, 3, g.SHORT, true, 16, slot*8);
+      g.enableVertexAttribArray(slot*2 + 1);
+      g.vertexAttribIPointer(slot*2 + 1, 1, g.UNSIGNED_SHORT, 16, slot*8 + 6);
+    }
+    g.bindVertexArray(null);
   }
-  g.bindVertexArray(null);
+  upload(points);
+  // stage.bin is every second pixel. Larger screens then fetch the other three
+  // quarters and draw every pixel at half the size.
+  const save = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  if (stage.clientWidth >= 700 && !save) fetch(asset('stage-fine.bin')).then(r => r.ok ? r.arrayBuffer() : null).then(rest => {
+    if (!rest || g.isContextLost()) return;
+    const all = new Uint8Array(points.byteLength + rest.byteLength);
+    all.set(new Uint8Array(points)); all.set(new Uint8Array(rest), points.byteLength);
+    points = all.buffer; count = points.byteLength / 16; spacing = 1;
+    upload(points);
+  }).catch(() => {});
   const empty = g.createVertexArray();
 
   // Two colour targets that take turns being "last frame" and "this frame".
@@ -155,8 +182,8 @@ async function renderer(g: WebGL2RenderingContext) {
     // Echo strength is per 60 Hz frame; scale by the real frame time so trails
     // are the same length on every display. step 0 means a still frame.
     const frames = step / 16.67;
-    g.uniform1f(u.zoom, (1.004 + scream * .012) ** frames);
-    g.uniform1f(u.keep, step ? (.62 + scream * .33) ** frames : 0);
+    g.uniform1f(u.zoom, (1.002 + scream * .012) ** frames);
+    g.uniform1f(u.keep, step ? (.86 + scream * .1) ** frames : 0);
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
 
     // Wide screens crop the sides a little to fill; tall ones keep most of the
@@ -164,13 +191,15 @@ async function renderer(g: WebGL2RenderingContext) {
     const ratio = width / height, lens = 4.2, distance = lens - scroll * 1.1;
     const across = Math.min(.85, Math.max(.38, ratio * .9));
     u = cloud.use();
-    g.uniform3fv(u.paper, paper);
     g.uniform2f(u.aspect, across, across / ratio);
     g.uniform1f(u.lens, lens);
     g.uniform1f(u.distance, distance);
-    // One raster column (2/378 wide) in pixels at the focal plane; never
-    // under ~3.6 CSS px, so small screens still get legible dots.
-    g.uniform1f(u.unit, Math.max(width / (378 * across), 3.6 * width / stage.clientWidth));
+    // One raster pixel at the scene's median distance, in screen pixels.
+    g.uniform1f(u.unit, width / (378 * across));
+    g.uniform1f(u.spacing, spacing);
+    g.uniform4fv(u.frontEye, eyes.subarray(0, 4));
+    g.uniform4fv(u.aboveEye, eyes.subarray(4, 8));
+    g.uniform1f(u.time, time);
     g.uniform1f(u.yaw, .55 * Math.sin(time * .00021) + scroll * Math.PI * 1.1 + x * .25);
     g.uniform1f(u.pitch, .1 * Math.sin(time * .00013) + y * .12);
     // A 9 s cycle: hold each scan for about 3 s, then sweep across in about 1 s.
