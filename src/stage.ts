@@ -20,9 +20,9 @@ layout(location=0) in vec3 front;
 layout(location=1) in uint frontInk;
 layout(location=2) in vec3 above;
 layout(location=3) in uint aboveInk;
-uniform float yaw, pitch, blend, lens, distance, unit, spacing, scream, time;
-uniform vec2 aspect;
-// Where each scan's camera stood (xyz) and its median distance to the scene (w).
+uniform float yaw, pitch, blend, distance, pixel, spacing, biggest, scream, time;
+uniform vec2 scale;
+// Where each scan's camera stood (xyz) and the tangent of half its view (w).
 uniform vec4 frontEye, aboveEye;
 out vec3 tint;
 vec3 ink(uint c) { return vec3(float(c >> 11), float((c >> 5) & 63u), float(c & 31u)) / vec3(31., 63., 31.); }
@@ -38,31 +38,46 @@ float noise(vec3 p) {
   return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
+float fbm(vec3 q) { return noise(q) * .6 + noise(q * 2.3 + 5.1) * .4 - .5; }
 void main() {
   // The morph sweeps across the stage instead of every point leaving at once.
   float seed = fract(sin(float(gl_VertexID) * 12.9898) * 43758.5453);
   float wave = front.x * .25 + front.y * .15 + seed * .3;
   float t = smoothstep(0., 1., clamp(blend * 1.7 - .35 - wave, 0., 1.));
-  vec3 p = mix(front, above, t);
+  // Stored at half scale (int16 / 16384, read back / 32767): double to scene units.
+  vec3 p = mix(front, above, t) * 2.;
   vec4 eye = mix(frontEye, aboveEye, t);
   // Breathing: three octaves of slow noise push each point along its line of
   // sight, so the scene swells and settles like a depth estimate that won't sit still.
-  vec3 q = p * 2.2 + vec3(0., 0., time * .00009);
+  vec3 q = p * 1.1 + vec3(0., 0., time * .00009);
   float n = noise(q) * .55 + noise(q * 2.1 + 7.3) * .3 + noise(q * 4.3 + 1.9) * .15 - .5;
   vec3 ray = p - eye.xyz;
-  p = eye.xyz + ray * (1. + n * (.16 + scream * .25));
-  p *= 2.;
+  p = eye.xyz + ray * (1. + n * (.07 + scream * .2));
+  // Drift: a flowing 3D noise field nudges every point sideways, up and down
+  // and in depth, scaled by its distance so near and far ripple alike on screen.
+  vec3 r = p * 1.7 + time * vec3(.00011, -.00007, .00013);
+  vec3 drift = vec3(fbm(r + vec3(13.7, 0., 0.)), fbm(r + vec3(0., 29.3, 0.)), fbm(r + vec3(0., 0., 41.9)));
+  p += drift * length(ray) * (.1 + scream * .2);
+  // Jitter each point within its pixel so the raster grid never shows.
+  float cell = length(ray) * eye.w * (2. / 756.) * spacing;
+  float spin = fract(seed * 7.13);
+  p.xy += (vec2(seed, spin) - .5) * cell * .9;
   float cy = cos(yaw), sy = sin(yaw), cp = cos(pitch), sp = sin(pitch);
   p = vec3(cy*p.x + sy*p.z, p.y, -sy*p.x + cy*p.z);
   p = vec3(p.x, cp*p.y - sp*p.z, sp*p.y + cp*p.z);
+  // The camera stands where the photograph was taken, looking down -z.
   float w = distance - p.z;
-  gl_Position = vec4(p.x * lens / aspect.x, p.y * lens / aspect.y, w * .1, w);
+  if (w < .02) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
+  // A real depth, so the nearest point wins instead of whichever was drawn last.
+  float depth = clamp((w - .02) / 12., 0., 1.) * 2. - 1.;
+  gl_Position = vec4(p.x * scale.x, p.y * scale.y, depth * w, w);
   vec3 c = mix(ink(frontInk), ink(aboveInk), t);
   float light = dot(c, vec3(.2126, .7152, .0722));
-  tint = clamp(mix(vec3(light), c, 1. + scream * .8) * (1.08 + scream * .2), 0., 1.);
-  // Square points as big as the pixel they came from: one raster pixel grows
-  // with distance from its camera, so far walls stay as solid as near faces.
-  gl_PointSize = clamp(unit * lens / w * length(ray) / eye.w * spacing * 1.35, 1., 48.);
+  // Lift the darks so black clothes and hair keep their detail.
+  tint = pow(clamp(mix(vec3(light), c, 1. + scream * .8) * (1.08 + scream * .2), 0., 1.), vec3(.78));
+  // Square points as big as the pixel they came from: at rest the cloud is
+  // the photograph, and it only breaks up into squares as it turns.
+  gl_PointSize = clamp(pixel * length(ray) / w * spacing * 1.05, 1., biggest);
 }`;
 const cloudFragment = `#version 300 es
 precision mediump float;
@@ -141,7 +156,8 @@ async function renderer(g: WebGL2RenderingContext) {
   const empty = g.createVertexArray();
 
   // Two colour targets that take turns being "last frame" and "this frame".
-  let targets: { texture: WebGLTexture, buffer: WebGLFramebuffer }[] = [], size = '', width = 0, height = 0;
+  // They share one depth buffer, which is cleared every frame while the colour never is.
+  let targets: { texture: WebGLTexture, buffer: WebGLFramebuffer }[] = [], depth: WebGLRenderbuffer | null = null, size = '', width = 0, height = 0;
   function resize() {
     const dpr = Math.min(devicePixelRatio, 1.5);
     width = Math.round(stage.clientWidth * dpr);
@@ -151,6 +167,10 @@ async function renderer(g: WebGL2RenderingContext) {
     canvas.width = width;
     canvas.height = height;
     for (const { texture, buffer } of targets) { g.deleteTexture(texture); g.deleteFramebuffer(buffer); }
+    g.deleteRenderbuffer(depth);
+    depth = g.createRenderbuffer();
+    g.bindRenderbuffer(g.RENDERBUFFER, depth);
+    g.renderbufferStorage(g.RENDERBUFFER, g.DEPTH_COMPONENT16, width, height);
     targets = [0, 1].map(() => {
       const texture = g.createTexture()!;
       g.bindTexture(g.TEXTURE_2D, texture);
@@ -161,6 +181,7 @@ async function renderer(g: WebGL2RenderingContext) {
       const buffer = g.createFramebuffer()!;
       g.bindFramebuffer(g.FRAMEBUFFER, buffer);
       g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, texture, 0);
+      g.framebufferRenderbuffer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.RENDERBUFFER, depth);
       g.clearColor(paper[0], paper[1], paper[2], 1);
       g.clear(g.COLOR_BUFFER_BIT);
       return { texture, buffer };
@@ -179,34 +200,49 @@ async function renderer(g: WebGL2RenderingContext) {
     const scream = smooth(.05, .6, scroll);
     let u = fade.use();
     g.uniform3fv(u.paper, paper);
-    // Echo strength is per 60 Hz frame; scale by the real frame time so trails
-    // are the same length on every display. step 0 means a still frame.
+    // Full feedback: the last frame is kept as it is and never fades, so the
+    // background never clears and every frame paints over the ones before.
+    // The old frames always drift outward a little, so every point leaves a
+    // zooming trail; scrolling into the pin speeds it up for the dive. The
+    // zoom is per 60 Hz frame, scaled by the real frame time. step 0 means a
+    // still frame, which starts from a clear background.
     const frames = step / 16.67;
-    g.uniform1f(u.zoom, (1.002 + scream * .012) ** frames);
-    g.uniform1f(u.keep, step ? (.86 + scream * .1) ** frames : 0);
+    g.uniform1f(u.zoom, (1.003 + scream * .008) ** frames);
+    g.uniform1f(u.keep, step ? 1 : 0);
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
 
-    // Wide screens crop the sides a little to fill; tall ones keep most of the
-    // band in frame. The camera dollies in as the pin is scrolled.
-    const ratio = width / height, lens = 4.2, distance = lens - scroll * 1.1;
-    const across = Math.min(.85, Math.max(.38, ratio * .9));
+    // Look from the camera that took the photograph, with its field of view,
+    // cropped to cover the screen and pushed in a little so the orbit never
+    // shows the edge of the scan. Between scans the camera eases from one to
+    // the other. Scrolling the pin dollies it into the room.
+    const blend = smooth(.3, .7, .5 - .5 * Math.cos(time * Math.PI * 2 / 18000));
+    const mix = (a: number, b: number) => a + (b - a) * blend;
+    const ratio = width / height, tanX = mix(eyes[3], eyes[7]), tanY = tanX * 503 / 756;
+    let sx = 1.08 / tanX, sy = sx * ratio;
+    if (sy < 1.08 / tanY) { sy = 1.08 / tanY; sx = sy / ratio; }
     u = cloud.use();
-    g.uniform2f(u.aspect, across, across / ratio);
-    g.uniform1f(u.lens, lens);
-    g.uniform1f(u.distance, distance);
-    // One raster pixel at the scene's median distance, in screen pixels.
-    g.uniform1f(u.unit, width / (378 * across));
+    g.uniform2f(u.scale, sx, sy);
+    g.uniform1f(u.distance, mix(eyes[2], eyes[6]) * (1 - scroll * .5));
+    // One raster pixel, in screen pixels, at the distance it was captured from.
+    g.uniform1f(u.pixel, width * sx * tanX / 756);
     g.uniform1f(u.spacing, spacing);
+    // No point bigger than about 12 CSS px, however close it comes.
+    g.uniform1f(u.biggest, 12 * width / stage.clientWidth);
     g.uniform4fv(u.frontEye, eyes.subarray(0, 4));
     g.uniform4fv(u.aboveEye, eyes.subarray(4, 8));
     g.uniform1f(u.time, time);
-    g.uniform1f(u.yaw, .55 * Math.sin(time * .00021) + scroll * Math.PI * 1.1 + x * .25);
-    g.uniform1f(u.pitch, .1 * Math.sin(time * .00013) + y * .12);
-    // A 9 s cycle: hold each scan for about 3 s, then sweep across in about 1 s.
-    g.uniform1f(u.blend, smooth(.32, .68, .5 - .5 * Math.cos(time * Math.PI * 2 / 9000)));
+    // A slow sway of about 12 degrees: enough to show the depth, small enough
+    // that the gaps it opens behind the players stay thin.
+    g.uniform1f(u.yaw, .2 * Math.sin(time * .00021) + scroll * Math.PI * 1.1 + x * .12);
+    g.uniform1f(u.pitch, .05 * Math.sin(time * .00013) + y * .06);
+    // An 18 s cycle: hold each scan for about 6.5 s, then sweep across in about 2.5 s.
+    g.uniform1f(u.blend, blend);
     g.uniform1f(u.scream, scream);
     g.bindVertexArray(vao);
+    g.clear(g.DEPTH_BUFFER_BIT);
+    g.enable(g.DEPTH_TEST);
     g.drawArrays(g.POINTS, 0, count);
+    g.disable(g.DEPTH_TEST);
 
     g.bindFramebuffer(g.FRAMEBUFFER, null);
     g.bindVertexArray(empty);

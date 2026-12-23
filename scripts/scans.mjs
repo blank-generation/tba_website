@@ -11,10 +11,10 @@ import { readFile, writeFile } from 'node:fs/promises';
 // public/stage.bin holds a 32-byte header, then every second pixel (a quarter
 // of the points, enough for phones); public/stage-fine.bin holds the rest,
 // which larger screens load afterwards.
-// Header, 8 float32: for each scan, where its camera was (x, y, z) and the
-// median distance from that camera to the scene, in the same units as the
-// points. Points far from their camera are drawn bigger, so the cloud stays
-// solid like the photograph it came from.
+// Header, 8 float32: for each scan, where its camera was (x, y, z), in the
+// same units as the points, and the tangent of half its horizontal field of
+// view. The stage looks from that camera with that field of view, so at rest
+// it shows the photograph itself, and each point is drawn as big as its pixel.
 // Each scan is centred on its median and scaled so its x spread is about +-1.
 const width = 756, height = 503;
 // [source, saturation gain, white balance]. Set balance to grey-world correct
@@ -41,9 +41,15 @@ for (const [slot, [file, gain, balance]] of scans.entries()) {
   const scale = 2 / (quantile(0, .99) - quantile(0, .01));
   // The camera sat at the PLY's origin.
   const camera = centre.map(c => -c * scale);
-  const reach = Float32Array.from({ length: Math.ceil(width*height/5) }, (_, n) =>
-    Math.hypot(...[0,1,2].map(k => (at(n*5, k) - centre[k])*scale - camera[k]))).sort();
-  header.set([...camera, reach[reach.length >> 1]], slot*4);
+  // Field of view: for a pinhole camera, x / depth grows linearly across the
+  // raster; its median slope gives the tangent of half the horizontal view.
+  const slopes = [];
+  for (let i = 0; i < width*height; i += 7) {
+    const u = i % width - (width-1)/2, depth = -at(i, 2);
+    if (depth > 0 && Math.abs(u) > 60) slopes.push(at(i, 0) / depth / u);
+  }
+  slopes.sort((a, b) => a - b);
+  header.set([...camera, slopes[slopes.length >> 1] * (width-1)/2], slot*4);
 
   const mean = [0,1,2].map(k => { let sum = 0; for (let i = 0; i < width*height; i++) sum += data[i*15+12+k]; return sum/(width*height); });
   const grey = (mean[0]+mean[1]+mean[2])/3;
