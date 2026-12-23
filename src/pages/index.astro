@@ -9,7 +9,7 @@ import Instagram from '@phosphor-icons/core/assets/bold/instagram-logo-bold.svg'
 import Play from '@phosphor-icons/core/assets/fill/play-fill.svg';
 import Arrow from '@phosphor-icons/core/assets/bold/arrow-up-right-bold.svg';
 import { asset } from '../url';
-import { name, profiles, bio, videos, album, status, members } from '../band';
+import { name, profiles, bio, shortBio, videos, album, status, members } from '../band';
 const portrait = (photo: string) => asset(`member-${photo.slice(4)}`);
 import '../style.css';
 import Gallery from '../Gallery.astro';
@@ -17,16 +17,37 @@ import PressKit from '../PressKit.astro';
 
 const title = `${name} | Post-punk from Chennai, India`;
 const description = 'Post-punk from Chennai, India. Listen to the No Act EP, watch The Broadway Addicts live and download the press kit. A new album is on the way.';
-// Social previews need absolute URLs, so set SITE_URL (e.g. https://example.com) when building.
+// Social previews and structured data need absolute URLs (site is set in astro.config).
 const absolute = (path: string) => Astro.site ? new URL(asset(path), Astro.site).href : asset(path);
 const home = absolute('');
 const image = absolute('og.jpg');
+// Structured data for Google: the band, its EP, and the site itself, linked by
+// @id so they read as one entity. WebSite.name is what Google shows as the
+// site name in results.
+const band = `${home}#band`;
 const schema = {
-  '@context': 'https://schema.org', '@type': 'MusicGroup', name, description, image,
-  logo: absolute('Broadway_Logo.png'),
-  url: home, genre: 'Post-punk', foundingLocation: { '@type': 'City', name: 'Chennai' },
-  sameAs: Object.values(profiles),
-  member: members.map(m => ({ '@type': 'OrganizationRole', roleName: m.role, member: { '@type': 'Person', name: m.name, url: m.link } })),
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite', '@id': `${home}#site`, url: home, name, alternateName: 'TBA',
+      inLanguage: 'en-IN', publisher: { '@id': band },
+    },
+    {
+      '@type': 'MusicGroup', '@id': band, name, url: home, description: shortBio,
+      image: [image, absolute('DSC_3110.jpg-1920.webp'), absolute('DSC_3230.jpg-1920.webp')],
+      logo: absolute('Broadway_Logo.png'),
+      genre: ['Post-punk'],
+      foundingLocation: { '@type': 'Place', name: 'Chennai, India', address: { '@type': 'PostalAddress', addressLocality: 'Chennai', addressRegion: 'Tamil Nadu', addressCountry: 'IN' } },
+      sameAs: Object.values(profiles),
+      member: members.map(m => ({ '@type': 'OrganizationRole', roleName: m.role, member: { '@type': 'Person', name: m.name, url: m.link } })),
+      album: { '@id': `${home}#no-act` },
+    },
+    {
+      '@type': 'MusicAlbum', '@id': `${home}#no-act`, name: album.title, datePublished: String(album.year),
+      albumReleaseType: 'https://schema.org/EPRelease', albumProductionType: 'https://schema.org/StudioAlbum',
+      byArtist: { '@id': band }, url: profiles.Spotify, genre: ['Post-punk'],
+    },
+  ],
 };
 const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Gallery', press:'Press kit' };
 ---
