@@ -8,8 +8,9 @@ import YouTube from '@phosphor-icons/core/assets/fill/youtube-logo-fill.svg';
 import Instagram from '@phosphor-icons/core/assets/bold/instagram-logo-bold.svg';
 import Play from '@phosphor-icons/core/assets/fill/play-fill.svg';
 import Arrow from '@phosphor-icons/core/assets/bold/arrow-up-right-bold.svg';
+import { asset } from '../url';
 import { name, profiles, bio, videos, album, status, members } from '../band';
-const portrait = (photo: string) => `/member-${photo.slice(4)}`;
+const portrait = (photo: string) => asset(`member-${photo.slice(4)}`);
 import '../style.css';
 import Gallery from '../Gallery.astro';
 import PressKit from '../PressKit.astro';
@@ -17,12 +18,13 @@ import PressKit from '../PressKit.astro';
 const title = `${name} | Post-punk from Chennai, India`;
 const description = 'Post-punk from Chennai, India. Listen to the No Act EP, watch The Broadway Addicts live and download the press kit. A new album is on the way.';
 // Social previews need absolute URLs, so set SITE_URL (e.g. https://example.com) when building.
-const absolute = (path: string) => Astro.site ? new URL(path, Astro.site).href : path;
-const image = absolute('/og.jpg');
+const absolute = (path: string) => Astro.site ? new URL(asset(path), Astro.site).href : asset(path);
+const home = absolute('');
+const image = absolute('og.jpg');
 const schema = {
   '@context': 'https://schema.org', '@type': 'MusicGroup', name, description, image,
-  logo: absolute('/Broadway_Logo.png'),
-  url: Astro.site, genre: 'Post-punk', foundingLocation: { '@type': 'City', name: 'Chennai' },
+  logo: absolute('Broadway_Logo.png'),
+  url: home, genre: 'Post-punk', foundingLocation: { '@type': 'City', name: 'Chennai' },
   sameAs: Object.values(profiles),
   member: members.map(m => ({ '@type': 'OrganizationRole', roleName: m.role, member: { '@type': 'Person', name: m.name, url: m.link } })),
 };
@@ -36,16 +38,16 @@ const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Ga
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#0c0c0f" />
-    {Astro.site && <link rel="canonical" href={Astro.site} />}
-    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="canonical" href={home} />
+    <link rel="icon" href={asset('favicon.ico')} sizes="16x16 32x32 48x48" />
+    <link rel="apple-touch-icon" href={asset('apple-touch-icon.png')} />
+    <link rel="manifest" href={asset('manifest.webmanifest')} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={name} />
     <meta property="og:locale" content="en_IN" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    {Astro.site && <meta property="og:url" content={Astro.site} />}
+    <meta property="og:url" content={home} />
     <meta property="og:image" content={image} />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
@@ -55,14 +57,14 @@ const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Ga
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />
-    <link rel="preload" href="/stage.bin" as="fetch" crossorigin />
+    <link rel="preload" href={asset('stage.bin')} as="fetch" crossorigin />
     <script is:inline>document.documentElement.classList.add('js')</script>
     <script type="application/ld+json" set:html={JSON.stringify(schema)} />
   </head>
   <body id="top">
     <a class="skip" href="#about">Skip to content</a>
     <header>
-      <h1><a href="#top"><img src="/Broadway_Logo.png" alt={name} width="800" height="800" /></a></h1>
+      <h1><a href="#top"><img src={asset('Broadway_Logo.png')} alt={name} width="800" height="800" /></a></h1>
       <nav aria-label="Sections">{Object.entries(sections).map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
       <div class="socials">
         {Object.entries({Spotify,YouTube,Instagram}).map(([key, Icon]) => (
@@ -74,7 +76,7 @@ const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Ga
       <section class="hero" style="--p:0">
         <div class="pin">
           <div class="stage" role="img" aria-label="Point cloud of The Broadway Addicts on stage, turning between a front view and a view from above">
-            <img src="/front.webp" alt="" fetchpriority="high" />
+            <img src={asset('front.webp')} alt="" fetchpriority="high" />
             <canvas hidden></canvas>
           </div>
           <div class="meter" aria-hidden="true">
@@ -91,7 +93,7 @@ const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Ga
       </section>
 
       <section id="about" class="about">
-        <figure class="collage" data-reveal><img src="/collage.webp" loading="lazy" width="960" height="1200" alt="Collage of the guitarist bent over a Jazzmaster, his silhouette filled with flat blue and red halftone" /></figure>
+        <figure class="collage" data-reveal><img src={asset('collage.webp')} loading="lazy" width="960" height="1200" alt="Collage of the guitarist bent over a Jazzmaster, his silhouette filled with flat blue and red halftone" /></figure>
         <div class="text">
           <h2>Post-punk<br/>from Chennai</h2>
           <p class="lede">{bio[0]}</p>
@@ -122,7 +124,7 @@ const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Ga
         <h2>Live videos</h2>
         <div class="films">
           {videos.map(video => <a href={video.url} target="_blank" rel="noopener">
-            <span class="thumb"><img loading="lazy" src={video.image} alt="" width="1280" height="720" /><span class="play"><Play /></span></span>
+            <span class="thumb"><img loading="lazy" src={asset(video.image)} alt="" width="1280" height="720" /><span class="play"><Play /></span></span>
             <span class="caption">{video.title}<Arrow /></span>
           </a>)}
         </div>
@@ -133,7 +135,7 @@ const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Ga
       <PressKit />
     </main>
     <footer>
-      <img src="/Broadway_Logo.png" alt="" width="800" height="800" loading="lazy" />
+      <img src={asset('Broadway_Logo.png')} alt="" width="800" height="800" loading="lazy" />
       <p>© {new Date().getFullYear()} {name}. Chennai, India.</p>
       <div class="socials">
         {Object.entries({Spotify,YouTube,Instagram}).map(([key, Icon]) => (

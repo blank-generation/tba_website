@@ -1,5 +1,6 @@
 ---
 import { stat, readdir } from 'node:fs/promises';
+import { asset } from './url';
 import Download from '@phosphor-icons/core/assets/bold/download-simple-bold.svg';
 import Copy from '@phosphor-icons/core/assets/bold/copy-bold.svg';
 import Arrow from '@phosphor-icons/core/assets/bold/arrow-up-right-bold.svg';
@@ -14,11 +15,11 @@ const size = async (file: string) => {
 const zip = files.find(f => f.endsWith('.zip'))!;
 const photos = await Promise.all(pressPhotos.map(async (photo, i) => {
   const file = `tba-photo-${i+1}.jpg`;
-  return { ...photo, label: `Photo ${i+1}`, href: `/press/${file}`, preview: `/${photo.file}.jpg-800.webp`, size: await size(file) };
+  return { ...photo, label: `Photo ${i+1}`, href: asset(`press/${file}`), preview: asset(`${photo.file}.jpg-800.webp`), size: await size(file) };
 }));
 const portraits = await Promise.all(members.map(async m => {
   const file = files.find(f => f === `tba-member-${m.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg`)!;
-  return { name: m.name, href: `/press/${file}`, thumb: `/member-${m.photo.slice(4)}-thumb.webp`, size: await size(file) };
+  return { name: m.name, href: asset(`press/${file}`), thumb: asset(`member-${m.photo.slice(4)}-thumb.webp`), size: await size(file) };
 }));
 const facts: [string, string][] = [
   ['Based in', 'Chennai, India'],
@@ -34,7 +35,7 @@ const facts: [string, string][] = [
 
   <div class="sheet">
     <div class="download" data-reveal>
-      <a class="all" href={`/press/${zip}`} download>
+      <a class="all" href={asset(`press/${zip}`)} download>
         <span><Download /> Download everything</span>
         <small>ZIP · {await size(zip)} · photos, portraits, logo, bio</small>
       </a>
@@ -48,8 +49,8 @@ const facts: [string, string][] = [
             <img src={p.thumb} alt="" loading="lazy" width="240" height="300" /><span>{p.name.split(' ')[0]}<small>{p.size}</small></span>
           </a>)}</div>
         </li>
-        <li><a href="/press/tba-logo.png" download class="file"><span>Logo<small>PNG · {await size('tba-logo.png')}</small></span><Download /></a></li>
-        <li><a href="/press/tba-bio.txt" download class="file"><span>Bio and facts<small>TXT · {await size('tba-bio.txt')}</small></span><Download /></a></li>
+        <li><a href={asset('press/tba-logo.png')} download class="file"><span>Logo<small>PNG · {await size('tba-logo.png')}</small></span><Download /></a></li>
+        <li><a href={asset('press/tba-bio.txt')} download class="file"><span>Bio and facts<small>TXT · {await size('tba-bio.txt')}</small></span><Download /></a></li>
       </ul>
     </div>
 

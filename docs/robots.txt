@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://blank-generation.github.io/tba_website/sitemap.xml

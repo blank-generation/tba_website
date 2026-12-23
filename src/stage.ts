@@ -1,3 +1,4 @@
+import { asset } from './url';
 // The landing stage: the front and overhead depth scans of the band, morphing
 // point-for-point into each other while the cloud swings round in 3D. Frames
 // are never cleared: each one is drawn over a slightly zoomed, faded copy of
@@ -92,7 +93,7 @@ function program(g: WebGL2RenderingContext, vertex: string, fragment: string) {
 }
 
 async function renderer(g: WebGL2RenderingContext) {
-  const response = await fetch('/stage.bin');
+  const response = await fetch(asset('stage.bin'));
   if (!response.ok) return;
   const data = await response.arrayBuffer();
   const count = data.byteLength / 16;

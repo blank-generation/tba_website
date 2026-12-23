@@ -1,5 +1,6 @@
 ---
 import { readdir } from 'node:fs/promises';
+import { asset } from './url';
 import Left from '@phosphor-icons/core/assets/regular/arrow-left.svg';
 import Right from '@phosphor-icons/core/assets/regular/arrow-right.svg';
 import Close from '@phosphor-icons/core/assets/regular/x.svg';
@@ -22,8 +23,8 @@ const files = (await readdir('public')).filter((file: string)=>/\.jpe?g-800\.web
 <section id="gallery">
   <h2>Gallery</h2>
   <div class="photos">
-    {files.map(file => <a href={`/${file}-1920.webp`}>
-      <img src={`/${file}-800.webp`} loading="lazy" width="800" height="532" alt={descriptions[file.slice(4,8)] ?? 'The Broadway Addicts live'} />
+    {files.map(file => <a href={asset(`${file}-1920.webp`)}>
+      <img src={asset(`${file}-800.webp`)} loading="lazy" width="800" height="532" alt={descriptions[file.slice(4,8)] ?? 'The Broadway Addicts live'} />
     </a>)}
   </div>
   <dialog aria-label="Concert photos">
