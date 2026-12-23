@@ -56,7 +56,7 @@ Add personal links where they want them: https://srinivas-v.space/, instagram.co
 | Primary type | EP |
 | Status | Official |
 | Language / script | English / Latin |
-| Date | 2015-11-18 |
+| Date | 2015-11-14 |
 | Country | [Worldwide] (the usual choice for digital releases) |
 | Label | [no label] |
 | Packaging | None |
@@ -122,4 +122,4 @@ Items without references are the ones that get deleted.
 
 Skip creating items for the individual members for now. People need their own sources, or they get deleted. The band item is the one Google uses.
 
-Optional, later: an item for the EP, *No Act* (instance of: album; form of creative work: extended play; performer: The Broadway Addicts; publication date: 18 November 2015; Bandcamp album link).
+Optional, later: an item for the EP, *No Act* (instance of: album; form of creative work: extended play; performer: The Broadway Addicts; publication date: 14 November 2015; Bandcamp album link).
