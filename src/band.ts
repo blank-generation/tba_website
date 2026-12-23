@@ -8,7 +8,7 @@ export const profiles = {
 // Booking and press address. Leave empty and the press kit points to Instagram DMs instead.
 export const contact = '';
 // Other official profiles: not shown as icons, but listed for search engines.
-export const elsewhere = ['https://www.facebook.com/TheBroadwayAddicts/'];
+export const elsewhere = ['https://www.facebook.com/TheBroadwayAddicts/', 'https://musicbrainz.org/artist/acc289b8-8698-4ac2-b2f2-920c4eae4844'];
 export const formed = '2013-06';
 export const album = { title: 'No Act', kind: 'EP', year: 2015, released: '2015-11-18', bandcamp: 'https://thebroadwayaddicts.bandcamp.com/album/no-act',
   tracks: [['Introducing The Broadway Addict', '2:03'], ['Running With The Gun', '3:55'], ['My New Friend', '3:31'], ['Make Me Dry', '3:24'], ['Mister Sir', '2:49'], ['Kiss Me Now', '4:05'], ['Tad', '3:03'], ['Return Of The Addicts', '2:02']],

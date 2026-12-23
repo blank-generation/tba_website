@@ -109,7 +109,7 @@ When it's saved, copy the band's **MBID**: the long code in its URL, `musicbrain
 | location of formation (P740) | Chennai |
 | inception (P571) | June 2013 |
 | official website (P856) | https://thebroadwayaddicts.com/ |
-| MusicBrainz artist ID (P434) | *the MBID from above* |
+| MusicBrainz artist ID (P434) | acc289b8-8698-4ac2-b2f2-920c4eae4844 |
 | Spotify artist ID (P1902) | *the code after /artist/ in the Spotify artist link* |
 | Bandcamp profile ID (P3283) | thebroadwayaddicts |
 | YouTube channel ID (P2397) | *the "UC…" channel ID: YouTube → the channel → About → Share channel → Copy channel ID* |
