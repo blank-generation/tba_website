@@ -1,0 +1,164 @@
+---
+import '@fontsource-variable/noto-sans/wght.css';
+import '@fontsource/dela-gothic-one/latin-400.css';
+import '@fontsource/bungee/latin-400.css';
+import '@fontsource-variable/geist-pixel/index.css';
+import Spotify from '@phosphor-icons/core/assets/fill/spotify-logo-fill.svg';
+import YouTube from '@phosphor-icons/core/assets/fill/youtube-logo-fill.svg';
+import Instagram from '@phosphor-icons/core/assets/bold/instagram-logo-bold.svg';
+import Play from '@phosphor-icons/core/assets/fill/play-fill.svg';
+import Arrow from '@phosphor-icons/core/assets/bold/arrow-up-right-bold.svg';
+import { name, profiles, bio, videos, album, status, members } from '../band';
+const portrait = (photo: string) => `/member-${photo.slice(4)}`;
+import '../style.css';
+import Gallery from '../Gallery.astro';
+import PressKit from '../PressKit.astro';
+
+const title = `${name} | Post-punk from Chennai, India`;
+const description = 'Post-punk from Chennai, India. Listen to the No Act EP, watch The Broadway Addicts live and download the press kit. A new album is on the way.';
+// Social previews need absolute URLs, so set SITE_URL (e.g. https://example.com) when building.
+const absolute = (path: string) => Astro.site ? new URL(path, Astro.site).href : path;
+const image = absolute('/og.jpg');
+const schema = {
+  '@context': 'https://schema.org', '@type': 'MusicGroup', name, description, image,
+  logo: absolute('/Broadway_Logo.png'),
+  url: Astro.site, genre: 'Post-punk', foundingLocation: { '@type': 'City', name: 'Chennai' },
+  sameAs: Object.values(profiles),
+  member: members.map(m => ({ '@type': 'OrganizationRole', roleName: m.role, member: { '@type': 'Person', name: m.name, url: m.link } })),
+};
+const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Gallery', press:'Press kit' };
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0c0c0f" />
+    {Astro.site && <link rel="canonical" href={Astro.site} />}
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={name} />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {Astro.site && <meta property="og:url" content={Astro.site} />}
+    <meta property="og:image" content={image} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Broadway Addicts logo over live photographs of the four members" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    <link rel="preload" href="/stage.bin" as="fetch" crossorigin />
+    <script is:inline>document.documentElement.classList.add('js')</script>
+    <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  </head>
+  <body id="top">
+    <a class="skip" href="#about">Skip to content</a>
+    <header>
+      <h1><a href="#top"><img src="/Broadway_Logo.png" alt={name} width="800" height="800" /></a></h1>
+      <nav aria-label="Sections">{Object.entries(sections).map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
+      <div class="socials">
+        {Object.entries({Spotify,YouTube,Instagram}).map(([key, Icon]) => (
+          <a href={profiles[key as keyof typeof profiles]} aria-label={key} target="_blank" rel="noopener"><Icon /></a>
+        ))}
+      </div>
+    </header>
+    <main>
+      <section class="hero" style="--p:0">
+        <div class="pin">
+          <div class="stage" role="img" aria-label="Point cloud of The Broadway Addicts on stage, turning between a front view and a view from above">
+            <img src="/front.webp" alt="" fetchpriority="high" />
+            <canvas hidden></canvas>
+          </div>
+          <div class="meter" aria-hidden="true">
+            <b>{Array.from({length:14}, (_, i) => <i style={`--i:${i/13}`}></i>)}</b>
+          </div>
+          <div class="mosaic" aria-hidden="true">
+            {Array.from({length:96}, (_, i) => {
+              const roll = Math.abs(Math.sin(i*12.9898)*43758.5453) % 1;
+              const ink = roll < .16 ? ['cobalt','red','yellow','pink','cobalt','mint'][Math.floor(roll*37.5)] : '';
+              return <i class={ink && `ink ${ink} ${roll*100%2 < 1 ? 'dots' : 'solid'}`}></i>;
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section id="about" class="about">
+        <figure class="collage" data-reveal><img src="/collage.webp" loading="lazy" width="960" height="1200" alt="Collage of the guitarist bent over a Jazzmaster, his silhouette filled with flat blue and red halftone" /></figure>
+        <div class="text">
+          <h2>Post-punk<br/>from Chennai</h2>
+          <p class="lede">{bio[0]}</p>
+          <details>
+            <summary><span>Read more</span><span>Read less</span></summary>
+            {bio.slice(1).map(line => <p>{line}</p>)}
+          </details>
+        </div>
+        <ul class="lineup" aria-label="Line-up">
+          {members.map(m => <li><a href={m.link} target="_blank" rel="noopener">
+            <img src={`${portrait(m.photo)}.webp`} loading="lazy" width="800" height="1000" alt={`${m.name} playing live`} />
+            <p><span>{m.name}<Arrow /></span><small>{m.role}</small></p>
+          </a></li>)}
+        </ul>
+      </section>
+
+      <section id="music" class="music">
+        <div class="release">
+          <h2 class="halftone">{album.title}</h2>
+          <p class="meta"><span>{album.kind}</span><span>{album.year}</span></p>
+          <p class="next"><span>Next</span>{status}</p>
+          <a class="button primary" href={profiles.Spotify} target="_blank" rel="noopener"><Spotify /> Open in Spotify</a>
+        </div>
+        <iframe title={`${album.title} on Spotify`} src={album.embed} loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+      </section>
+
+      <section id="live" class="live">
+        <h2>Live videos</h2>
+        <div class="films">
+          {videos.map(video => <a href={video.url} target="_blank" rel="noopener">
+            <span class="thumb"><img loading="lazy" src={video.image} alt="" width="1280" height="720" /><span class="play"><Play /></span></span>
+            <span class="caption">{video.title}<Arrow /></span>
+          </a>)}
+        </div>
+        <a class="link" href={profiles.YouTube} target="_blank" rel="noopener"><YouTube /> More on YouTube <Arrow /></a>
+      </section>
+
+      <Gallery />
+      <PressKit />
+    </main>
+    <footer>
+      <img src="/Broadway_Logo.png" alt="" width="800" height="800" loading="lazy" />
+      <p>© {new Date().getFullYear()} {name}. Chennai, India.</p>
+      <div class="socials">
+        {Object.entries({Spotify,YouTube,Instagram}).map(([key, Icon]) => (
+          <a href={profiles[key as keyof typeof profiles]} aria-label={key} target="_blank" rel="noopener"><Icon /></a>
+        ))}
+      </div>
+      <a href="#top">Back to top ↑</a>
+    </footer>
+    <script src="../stage.ts"></script>
+    <script>
+      const header = document.querySelector('header')!;
+      const hero = document.querySelector<HTMLElement>('.hero')!;
+      const solid = () => {
+        const { bottom } = hero.getBoundingClientRect();
+        header.classList.toggle('away', bottom <= innerHeight + 1);
+        header.classList.toggle('solid', bottom < 80);
+      };
+      addEventListener('scroll', solid, { passive:true });
+      solid();
+      const reveal = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('in');
+        reveal.unobserve(entry.target);
+      }), { rootMargin: '0px 0px -15% 0px' });
+      document.querySelectorAll('[data-reveal]').forEach(el => reveal.observe(el));
+    </script>
+  </body>
+</html>

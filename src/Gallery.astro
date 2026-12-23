@@ -1,0 +1,81 @@
+---
+import { readdir } from 'node:fs/promises';
+import Left from '@phosphor-icons/core/assets/regular/arrow-left.svg';
+import Right from '@phosphor-icons/core/assets/regular/arrow-right.svg';
+import Close from '@phosphor-icons/core/assets/regular/x.svg';
+
+const descriptions: Record<string,string> = {
+  '3110':'The band framed by crossed spotlights',
+  '3193':'Guitarists in motion beside the microphone',
+  '3230':'Bass and guitar under red lights',
+  '3275':'Guitarist bent over the strings in blue stage light',
+  '3299':'Orange beams above the stage and crowd',
+  '7866':'Silhouettes against the projection screen',
+  '7894':'Side view across the band and drum kit',
+  '7985':'The stage from above under violet lights',
+  '8018':'The crowd facing the band in black and white',
+};
+// The photos are the webps npm run art made from raw/Gallery (the originals
+// aren't committed), so list those: "<original>.jpg-800.webp" → "<original>.jpg".
+const files = (await readdir('public')).filter((file: string)=>/\.jpe?g-800\.webp$/i.test(file)).map((file: string)=>file.slice(0,-9)).sort();
+---
+<section id="gallery">
+  <h2>Gallery</h2>
+  <div class="photos">
+    {files.map(file => <a href={`/${file}-1920.webp`}>
+      <img src={`/${file}-800.webp`} loading="lazy" width="800" height="532" alt={descriptions[file.slice(4,8)] ?? 'The Broadway Addicts live'} />
+    </a>)}
+  </div>
+  <dialog aria-label="Concert photos">
+    <img alt="" />
+    <div>
+      <button aria-label="Previous photo"><Left /></button>
+      <span aria-live="polite"></span>
+      <button aria-label="Next photo"><Right /></button>
+      <button aria-label="Close gallery"><Close /></button>
+    </div>
+  </dialog>
+</section>
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.photos a')];
+  const dialog = document.querySelector<HTMLDialogElement>('#gallery dialog')!;
+  const photo = dialog.querySelector('img')!;
+  const [prev,next,close] = dialog.querySelectorAll('button');
+  let current = 0;
+  function display(index:number) {
+    current = (index + links.length) % links.length;
+    photo.src = links[current].href;
+    photo.alt = links[current].querySelector('img')!.alt;
+    dialog.querySelector('span')!.textContent = `${current+1} / ${links.length}`;
+  }
+  links.forEach((link,index)=>link.addEventListener('click', event=>{
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    display(index);
+    dialog.showModal();
+  }));
+  prev.onclick = () => display(current-1);
+  next.onclick = () => display(current+1);
+  close.onclick = () => dialog.close();
+  dialog.onkeydown = event => {
+    if (event.key === 'ArrowLeft') display(current-1);
+    if (event.key === 'ArrowRight') display(current+1);
+  };
+</script>
+<style>
+  .photos { display:grid; grid-template-columns:repeat(4,1fr); grid-auto-flow:dense; grid-auto-rows:15vw; gap:6px; margin-top:var(--gap-lg) }
+  .photos a { position:relative; overflow:hidden; background:var(--bg-2); cursor:zoom-in; display:block }
+  .photos a:first-child { grid-area:span 2/span 2 }
+  .photos a:nth-child(6) { grid-column:span 2 }
+  .photos a:last-child { grid-column:1/-1; grid-row:span 2 }
+  .photos img { width:100%; height:100%; object-fit:cover; display:block }
+  dialog { border:none; padding:0; background:transparent; color:inherit; width:95vw; max-width:95vw }
+  dialog::backdrop { background:oklch(.155 .006 285 / .97) }
+  dialog img { display:block; width:100%; height:78dvh; object-fit:contain }
+  dialog div { display:flex; gap:16px; justify-content:center; align-items:center; padding:12px; font:400 13px var(--mono) }
+  dialog button { width:48px; height:48px; padding:0; justify-content:center; border-radius:0 }
+  :global(html:has(dialog[open])) { overflow:hidden }
+  @media(max-width:767px) {
+    .photos { grid-template-columns:repeat(2,1fr); grid-auto-rows:31vw; gap:4px }
+  }
+</style>

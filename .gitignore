@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.env
+.DS_Store
+
+# Source originals (full-size photos, PLY scans) and retired assets.
+# Only scripts read these; their outputs in public/ are committed.
+raw/

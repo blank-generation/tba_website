@@ -1,0 +1,85 @@
+---
+import { stat, readdir } from 'node:fs/promises';
+import Download from '@phosphor-icons/core/assets/bold/download-simple-bold.svg';
+import Copy from '@phosphor-icons/core/assets/bold/copy-bold.svg';
+import Arrow from '@phosphor-icons/core/assets/bold/arrow-up-right-bold.svg';
+import { contact, profiles, members, influences, shortBio, album, status, pressPhotos } from './band';
+
+const dir = 'public/press';
+const files = await readdir(dir);
+const size = async (file: string) => {
+  const bytes = (await stat(`${dir}/${file}`)).size;
+  return bytes > 1e6 ? `${(bytes/1e6).toFixed(1)} MB` : `${Math.round(bytes/1e3)} KB`;
+};
+const zip = files.find(f => f.endsWith('.zip'))!;
+const photos = await Promise.all(pressPhotos.map(async (photo, i) => {
+  const file = `tba-photo-${i+1}.jpg`;
+  return { ...photo, label: `Photo ${i+1}`, href: `/press/${file}`, preview: `/${photo.file}.jpg-800.webp`, size: await size(file) };
+}));
+const portraits = await Promise.all(members.map(async m => {
+  const file = files.find(f => f === `tba-member-${m.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg`)!;
+  return { name: m.name, href: `/press/${file}`, thumb: `/member-${m.photo.slice(4)}-thumb.webp`, size: await size(file) };
+}));
+const facts: [string, string][] = [
+  ['Based in', 'Chennai, India'],
+  ['Genre', 'Post-punk'],
+  ['Latest release', `${album.title} (${album.kind}, ${album.year})`],
+  ['Now', status],
+  ['For fans of', influences.join(', ')],
+];
+---
+<section id="press" class="press">
+  <h2>Press kit</h2>
+  <p class="intro">Everything a promoter, writer or festival needs: bio, facts, photos and logo.</p>
+
+  <div class="sheet">
+    <div class="download" data-reveal>
+      <a class="all" href={`/press/${zip}`} download>
+        <span><Download /> Download everything</span>
+        <small>ZIP · {await size(zip)} · photos, portraits, logo, bio</small>
+      </a>
+      <ul>
+        {photos.map(photo => <li><a href={photo.href} download>
+          <img src={photo.preview} alt="" loading="lazy" width="800" height="532" />
+          <span>{photo.label}<small>JPG · 3000 px · {photo.size}</small></span><Download />
+        </a></li>)}
+        <li class="portraits"><p>Member portraits<small>JPG · 3000 px</small></p>
+          <div>{portraits.map(p => <a href={p.href} download aria-label={`${p.name} portrait, JPG, ${p.size}`}>
+            <img src={p.thumb} alt="" loading="lazy" width="240" height="300" /><span>{p.name.split(' ')[0]}<small>{p.size}</small></span>
+          </a>)}</div>
+        </li>
+        <li><a href="/press/tba-logo.png" download class="file"><span>Logo<small>PNG · {await size('tba-logo.png')}</small></span><Download /></a></li>
+        <li><a href="/press/tba-bio.txt" download class="file"><span>Bio and facts<small>TXT · {await size('tba-bio.txt')}</small></span><Download /></a></li>
+      </ul>
+    </div>
+
+    <dl class="facts">
+      {facts.map(([term, value]) => <div><dt>{term}</dt><dd>{value}</dd></div>)}
+      <div><dt>Members</dt><dd><ul>{members.map(m => <li><a href={m.link} target="_blank" rel="noopener">{m.name}</a><small>{m.role}</small></li>)}</ul></dd></div>
+    </dl>
+
+    <div class="bio">
+      <div class="bio-head"><h3>Short bio</h3><button type="button" class="copy-btn" data-copy={shortBio}><Copy /><span>Copy</span></button></div>
+      <p>{shortBio}</p>
+    </div>
+
+    <div class="contact">
+      <h3>Booking and press</h3>
+      {contact
+        ? <a href={`mailto:${contact}`}>{contact}<Arrow /></a>
+        : <a href={profiles.Instagram} target="_blank" rel="noopener">Message us on Instagram<Arrow /></a>}
+    </div>
+  </div>
+</section>
+<script>
+  document.querySelectorAll<HTMLButtonElement>('.press .copy-btn').forEach(button => button.addEventListener('click', async () => {
+    const label = button.querySelector('span')!;
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy!);
+      label.textContent = 'Copied';
+    } catch {
+      label.textContent = 'Select and copy';
+    }
+    setTimeout(() => label.textContent = 'Copy', 2200);
+  }));
+</script>

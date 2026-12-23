@@ -1,0 +1,25 @@
+{
+  "name": "the-broadway-addicts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "art": "node scripts/art.mjs && node scripts/seo.mjs",
+    "seo": "node scripts/seo.mjs",
+    "scans": "node scripts/scans.mjs",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist-pixel": "^5.3.2",
+    "@fontsource-variable/noto-sans": "^5.3.1",
+    "@fontsource/bungee": "^5.3.1",
+    "@fontsource/dela-gothic-one": "^5.3.1",
+    "@phosphor-icons/core": "^2.1.1",
+    "astro": "7.4.1",
+    "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "fontkitten": "^1.0.3"
+  }
+}
