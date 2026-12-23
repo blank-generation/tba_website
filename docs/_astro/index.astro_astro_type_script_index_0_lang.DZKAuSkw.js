@@ -1,4 +1,4 @@
-var e=`/tba_website`.replace(/\/?$/,`/`),t=t=>e+t.replace(/^\//,``),n=document.querySelector(`.hero`),r=n.querySelector(`.stage`),i=r.querySelector(`canvas`),a=[...n.querySelectorAll(`.mosaic i`)],o=matchMedia(`(prefers-reduced-motion: reduce)`),s=i.getContext(`webgl2`,{alpha:!1,antialias:!1,depth:!1}),c=[.047,.047,.059],l=0,u=0,d=0,f=0,p=0,m=0,h=!0,g=0,_=0,v=0,y=`#version 300 es
+var e=`/`.replace(/\/?$/,`/`),t=t=>e+t.replace(/^\//,``),n=document.querySelector(`.hero`),r=n.querySelector(`.stage`),i=r.querySelector(`canvas`),a=[...n.querySelectorAll(`.mosaic i`)],o=matchMedia(`(prefers-reduced-motion: reduce)`),s=i.getContext(`webgl2`,{alpha:!1,antialias:!1,depth:!1}),c=[.047,.047,.059],l=0,u=0,d=0,f=0,p=0,m=0,h=!0,g=0,_=0,v=0,y=`#version 300 es
 layout(location=0) in vec3 front;
 layout(location=1) in uint frontInk;
 layout(location=2) in vec3 above;
