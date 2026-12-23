@@ -90,6 +90,7 @@ nav a:hover::after { scale: 1 }
   white-space: nowrap;
 }
 .button.primary { background: var(--pink); color: var(--bg) }
+.buttons { display: flex; flex-wrap: wrap; gap: 12px }
 .button:hover { background: var(--mint) }
 .button svg { width: 1.35em; height: 1.35em }
 

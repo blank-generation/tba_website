@@ -1,12 +1,18 @@
 export const name = 'The Broadway Addicts';
 export const profiles = {
   Spotify: 'https://open.spotify.com/album/0vwhNLDfVE0jWfro5JtDk7',
+  Bandcamp: 'https://thebroadwayaddicts.bandcamp.com/',
   YouTube: 'https://youtube.com/@thebroadwayaddicts1209',
   Instagram: 'https://www.instagram.com/thebroadwayaddicts/',
 };
 // Booking and press address. Leave empty and the press kit points to Instagram DMs instead.
 export const contact = '';
-export const album = { title: 'No Act', kind: 'EP', year: 2015, embed: 'https://open.spotify.com/embed/album/0vwhNLDfVE0jWfro5JtDk7?utm_source=generator&theme=0' };
+// Other official profiles: not shown as icons, but listed for search engines.
+export const elsewhere = ['https://www.facebook.com/TheBroadwayAddicts/'];
+export const formed = '2013-06';
+export const album = { title: 'No Act', kind: 'EP', year: 2015, released: '2015-11-18', bandcamp: 'https://thebroadwayaddicts.bandcamp.com/album/no-act',
+  tracks: [['Introducing The Broadway Addict', '2:03'], ['Running With The Gun', '3:55'], ['My New Friend', '3:31'], ['Make Me Dry', '3:24'], ['Mister Sir', '2:49'], ['Kiss Me Now', '4:05'], ['Tad', '3:03'], ['Return Of The Addicts', '2:02']],
+  embed: 'https://open.spotify.com/embed/album/0vwhNLDfVE0jWfro5JtDk7?utm_source=generator&theme=0' };
 export const videos = [
   { title: 'Live at Omnivoid Ed. 002', url: 'https://youtu.be/mjrd-SQlfNk?si=oZjeBFWpBlsua2PX', image: '/omnivoid.jpg' },
   { title: 'Mosh Pit’s The 45th Hour', url: 'https://youtu.be/-rmrbRe8vK8?si=ckpAwVVGyNRPtqCE', image: '/mosh-live.jpg' },
