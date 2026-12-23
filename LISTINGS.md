@@ -32,7 +32,7 @@ Everything below comes from the site and the No Act Bandcamp page.
 - https://www.instagram.com/thebroadwayaddicts/ (social network)
 - https://www.facebook.com/TheBroadwayAddicts/ (social network)
 
-**Tags / genres:** post-punk, punk, garage, indie
+**Tags / genres:** post-punk, garage, indie
 
 ### 2. Add the members (one artist each, Type: Person)
 
