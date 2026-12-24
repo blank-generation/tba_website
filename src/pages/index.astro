@@ -111,6 +111,7 @@ const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Ga
             <canvas hidden></canvas>
             <div class="loader" aria-hidden="true"><b>{Array.from({length:14}, (_, i) => <i style={`--i:${(i+1)/14}`}></i>)}</b><span>Loading the band <output>0%</output></span></div>
           </div>
+          <div class="hint" aria-hidden="true"><span class="track"></span><span class="fine">Scroll</span><span class="touch">Swipe up</span></div>
           <div class="meter" aria-hidden="true">
             <b>{Array.from({length:14}, (_, i) => <i style={`--i:${i/13}`}></i>)}</b>
           </div>

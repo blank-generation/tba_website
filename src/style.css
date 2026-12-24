@@ -118,6 +118,18 @@ nav a:hover::after { scale: 1 }
   .stage.loading:not(.counted) .loader i { animation: wait 1.4s steps(1) infinite; animation-delay: calc(var(--i) * .7s) }
 }
 @keyframes wait { 0%, 50% { opacity: .16 } 50.01%, 100% { opacity: 1 } }
+/* Scroll hint: a pink block steps down a track. Gone as soon as scrolling
+   starts, and hidden while the loader is up. */
+.hint { position: absolute; left: 50%; translate: -50% 0; bottom: clamp(28px, 4.5vw, 72px); display: flex; flex-direction: column; align-items: center; gap: 12px; font: 400 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); pointer-events: none; opacity: clamp(0, calc(1 - var(--p) * 12), 1); transition: opacity .6s var(--ease) }
+.hero:has(.stage.loading) .hint { opacity: 0 }
+.hint .track { position: relative; width: 6px; height: 42px; background: var(--line); overflow: hidden }
+.hint .track::after { content: ''; position: absolute; left: 0; top: 0; width: 6px; height: 12px; background: var(--pink) }
+.hint .touch { display: none }
+@media (pointer: coarse) { .hint .fine { display: none } .hint .touch { display: block } }
+@media (prefers-reduced-motion: no-preference) {
+  .hint .track::after { animation: descend 1.6s steps(6, jump-none) infinite }
+}
+@keyframes descend { from { translate: 0 -12px } 70%, to { translate: 0 42px } }
 .meter { position: absolute; right: var(--pad); display: flex; align-items: center; gap: 12px; opacity: calc(1 - var(--out)) }
 .meter { bottom: clamp(28px, 4.5vw, 72px); height: 52px; color: var(--ink-2) }
 .meter b { display: flex; gap: 3px }

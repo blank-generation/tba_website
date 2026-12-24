@@ -57,7 +57,7 @@ await collage({
 const portraits = {
   brd_srini:   { crop:{ left:1690, top:0, width:3219, height:4024 }, block:'pink',   dots:'yellow', steps:[8,8,6,6,5,5,4,3,3,2], halftone:['0,5','1,5','0,6','7,0'] },
   brd_dilip:   { crop:{ left:0, top:300, width:4024, height:5030 },  block:'cobalt', dots:'red',    steps:[8,7,7,5,5,4,4,3,2,2], halftone:['7,4','6,4','7,5','0,9'], mirror:true },
-  brd_vidyuth: { crop:{ left:1414, top:0, width:3219, height:4024 }, block:'red',    dots:'cobalt', steps:[8,8,7,7,5,4,4,2,2,1], halftone:['0,3','0,4','1,4','7,9'] },
+  brd_vidyuth: { crop:{ left:0, top:250, width:3955, height:4944 }, block:'red',    dots:'cobalt', steps:[8,8,7,7,5,4,4,2,2,1], halftone:['0,3','0,4','1,4','7,9'] },
   brd_vijay:   { crop:{ left:0, top:600, width:4024, height:5030 },  block:'mint',   dots:'pink',   steps:[8,8,8,6,5,5,3,3,2,2], halftone:['7,2','7,3','6,3','1,9'], mirror:true },
 };
 for (const { photo } of members) {
