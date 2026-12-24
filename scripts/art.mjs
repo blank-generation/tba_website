@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 import { readdir, mkdir, writeFile, rm } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
-import { name, shortBio, bio, members, influences, profiles, pressPhotos, album, status } from '../src/band.ts';
+import { name, shortBio, bio, members, influences, profiles, pressPhotos, album, status, contact } from '../src/band.ts';
 
 // sRGB equivalents of the OKLCH tokens in src/style.css.
 const ink = { bg:[12,12,15], paper:[242,238,230], cobalt:[26,56,233], red:[241,45,35], yellow:[246,235,36], pink:[253,0,125], mint:[36,252,186] };
@@ -101,6 +101,7 @@ await writeFile(`${press}/tba-bio.txt`, [
   'NOW', status, '',
   'MEMBERS', ...members.map(m => `${m.name}: ${m.role}`), '',
   'FOR FANS OF', influences.join(', '), '',
+  'BOOKING AND PRESS', contact.email, contact.phone, `DM us on Instagram: ${profiles.Instagram}`, '',
   'LINKS', ...Object.entries(profiles).map(([k,v]) => `${k}: ${v}`), '',
 ].join('\n'));
 execFileSync('zip', ['-qj', 'the-broadway-addicts-press-kit.zip', ...(await readdir(press))], { cwd: press });

@@ -6,7 +6,8 @@ export const profiles = {
   Instagram: 'https://www.instagram.com/thebroadwayaddicts/',
 };
 // Booking and press address. Leave empty and the press kit points to Instagram DMs instead.
-export const contact = '';
+// Booking and press. phone is shown as written; tel is the dialable form.
+export const contact = { email: 'thebroadwayaddicts@gmail.com', phone: '+91 91766 66884', tel: '+919176666884' };
 // Other official profiles: not shown as icons, but listed for search engines.
 export const elsewhere = ['https://www.facebook.com/TheBroadwayAddicts/', 'https://musicbrainz.org/artist/acc289b8-8698-4ac2-b2f2-920c4eae4844', 'https://www.wikidata.org/wiki/Q142888502'];
 export const formed = '2013-06';

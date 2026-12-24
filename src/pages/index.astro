@@ -10,7 +10,7 @@ import Instagram from '@phosphor-icons/core/assets/bold/instagram-logo-bold.svg'
 import Play from '@phosphor-icons/core/assets/fill/play-fill.svg';
 import Arrow from '@phosphor-icons/core/assets/bold/arrow-up-right-bold.svg';
 import { asset } from '../url';
-import { name, profiles, elsewhere, formed, bio, shortBio, videos, album, status, members } from '../band';
+import { name, profiles, elsewhere, formed, bio, shortBio, videos, album, status, members, contact } from '../band';
 const portrait = (photo: string) => asset(`member-${photo.slice(4)}`);
 import '../style.css';
 import Gallery from '../Gallery.astro';
@@ -40,6 +40,8 @@ const schema = {
       genre: ['Post-punk'],
       foundingLocation: { '@type': 'Place', name: 'Chennai, India', address: { '@type': 'PostalAddress', addressLocality: 'Chennai', addressRegion: 'Tamil Nadu', addressCountry: 'IN' } },
       foundingDate: formed,
+      email: contact.email, telephone: contact.tel,
+      contactPoint: { '@type': 'ContactPoint', contactType: 'booking and press', email: contact.email, telephone: contact.tel },
       sameAs: [...Object.values(profiles), ...elsewhere],
       member: members.map(m => ({ '@type': 'OrganizationRole', roleName: m.role, member: { '@type': 'Person', name: m.name, url: m.link } })),
       album: { '@id': `${home}#no-act` },
@@ -172,7 +174,7 @@ const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Ga
     </main>
     <footer>
       <img src={asset('Broadway_Logo.png')} alt="" width="800" height="800" loading="lazy" />
-      <p>© {new Date().getFullYear()} {name}. Chennai, India.</p>
+      <p>© {new Date().getFullYear()} {name}. Chennai, India. Bookings and press: <a href={`mailto:${contact.email}`}>{contact.email}</a></p>
       <div class="socials">
         {Object.entries({Spotify,Bandcamp,YouTube,Instagram}).map(([key, Icon]) => (
           <a href={profiles[key as keyof typeof profiles]} aria-label={key} target="_blank" rel="noopener"><Icon /></a>

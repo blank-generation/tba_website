@@ -67,9 +67,9 @@ const facts: [string, string][] = [
 
     <div class="contact">
       <h3>Booking and press</h3>
-      {contact
-        ? <a href={`mailto:${contact}`}>{contact}<Arrow /></a>
-        : <a href={profiles.Instagram} target="_blank" rel="noopener">Message us on Instagram<Arrow /></a>}
+      <a href={`mailto:${contact.email}`}><span>{contact.email.split('@')[0]}<wbr />@{contact.email.split('@')[1]}</span><Arrow /></a>
+      <a href={`tel:${contact.tel}`}>{contact.phone}<Arrow /></a>
+      <a href={profiles.Instagram} target="_blank" rel="noopener">DM us on Instagram<Arrow /></a>
     </div>
   </div>
 </section>
