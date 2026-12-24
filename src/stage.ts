@@ -125,7 +125,7 @@ function program(g: WebGL2RenderingContext, vertex: string, fragment: string) {
 // Fetch with progress for the loader. Without a length (or a body stream)
 // the bar just keeps stepping instead of counting.
 async function download(url: string, progress: (share: number) => void) {
-  const response = await fetch(url);
+  const response = await fetch(url, { priority: 'high' } as RequestInit);
   if (!response.ok) throw Error(`${url}: ${response.status}`);
   const total = Number(response.headers.get('content-length'));
   if (!total || !response.body) return response.arrayBuffer();

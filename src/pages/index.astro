@@ -197,13 +197,14 @@ const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Ga
         reveal.unobserve(entry.target);
       }));
       document.querySelectorAll('[data-reveal]').forEach(el => reveal.observe(el));
-      // Lazy images below the landing start downloading once the scan is in
-      // (or after a few seconds), so they're ready before anyone scrolls there
-      // without competing with the landing for bandwidth.
-      const warm = () => document.querySelectorAll<HTMLImageElement>('main > section:not(.hero) img[loading=lazy]').forEach((img, i) => {
-        if (i === 0) img.fetchPriority = 'high'; // the About collage, first thing below the landing
-        img.loading = 'eager';
-      });
+      // Images below the landing load ahead of the scroll so they're ready
+      // when someone gets there. The About collage, right under the landing,
+      // loads during the loading screen; the rest wait for the scan (or a few
+      // seconds), so they don't hold up the loader.
+      const later = [...document.querySelectorAll<HTMLImageElement>('main > section:not(.hero) img[loading=lazy]')];
+      const first = later.shift();
+      if (first) first.loading = 'eager';
+      const warm = () => later.forEach(img => img.loading = 'eager');
       addEventListener('stage-ready', warm, { once:true });
       setTimeout(warm, 6000);
     </script>
