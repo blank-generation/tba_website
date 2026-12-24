@@ -126,7 +126,7 @@ const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Ga
       </section>
 
       <section id="about" class="about">
-        <figure class="collage" data-reveal><img src={asset('about.webp')} srcset={`${asset('about-1200.webp')} 1200w, ${asset('about.webp')} 2400w`} sizes="(max-width: 900px) 150vw, 100vw" loading="lazy" width="2400" height="1200" alt="The band on stage seen over the crowd, the silhouettes filled with flat cobalt and pink blocks and halftone dots" /></figure>
+        <figure class="collage" data-reveal><img src={asset('about.webp')} srcset={`${asset('about-1200.webp')} 1200w, ${asset('about-1800.webp')} 1800w, ${asset('about.webp')} 2400w`} sizes="(max-width: 900px) 150vw, 100vw" loading="lazy" width="2400" height="1200" alt="The band on stage seen over the crowd, the silhouettes filled with flat cobalt and pink blocks and halftone dots" /></figure>
         <h2>Post-punk<br/>from Chennai</h2>
         <div class="text">
           <p class="lede">{bio[0]}</p>
@@ -195,8 +195,17 @@ const sections = { about:'About', music:'Music', live:'Live videos', gallery:'Ga
         if (!entry.isIntersecting) return;
         entry.target.classList.add('in');
         reveal.unobserve(entry.target);
-      }), { rootMargin: '0px 0px -15% 0px' });
+      }));
       document.querySelectorAll('[data-reveal]').forEach(el => reveal.observe(el));
+      // Lazy images below the landing start downloading once the scan is in
+      // (or after a few seconds), so they're ready before anyone scrolls there
+      // without competing with the landing for bandwidth.
+      const warm = () => document.querySelectorAll<HTMLImageElement>('main > section:not(.hero) img[loading=lazy]').forEach((img, i) => {
+        if (i === 0) img.fetchPriority = 'high'; // the About collage, first thing below the landing
+        img.loading = 'eager';
+      });
+      addEventListener('stage-ready', warm, { once:true });
+      setTimeout(warm, 6000);
     </script>
   </body>
 </html>

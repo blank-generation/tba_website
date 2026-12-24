@@ -37,7 +37,7 @@ async function collage({ src, crop, size:[W, H], cell, steps, mirror = false, bl
   }
   const image = sharp(art, { raw:{ width:W, height:H, channels:3 } });
   await image.clone().webp({ quality:86 }).toFile(out);
-  if (small) await image.clone().resize(small).webp({ quality:86 }).toFile(out.replace('.webp', `-${small}.webp`));
+  for (const width of small ?? []) await image.clone().resize(width).webp({ quality:86 }).toFile(out.replace('.webp', `-${width}.webp`));
 }
 
 // The band over the crowd, full width across About: a 2:1 slice of the
@@ -46,7 +46,7 @@ async function collage({ src, crop, size:[W, H], cell, steps, mirror = false, bl
 // the lit stage stays photocopy; the screened cells keep clear of faces.
 await collage({
   src:'raw/Gallery/DSC_8018 (1).jpg', crop:{ left:0, top:84, width:3366, height:1683 },
-  size:[2400, 1200], cell:150, small:1200,
+  size:[2400, 1200], cell:150, small:[1200, 1800],
   steps:[14,14,13,14,13,8,7,6], mirror:true, block:'cobalt',
   extra:[{ steps:[15,14,14,13,12,10,9,10], block:'pink' }],
   dots:'red', halftone:['0,2','0,3','1,3', ['0,0','yellow'], ['1,0','yellow'], ['12,7','mint'], ['13,7','mint'], ['14,4','cobalt'], ['15,5','cobalt'], ['9,1','pink']],

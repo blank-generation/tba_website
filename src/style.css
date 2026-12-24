@@ -263,7 +263,7 @@ footer a:hover { color: var(--pink) }
   .button:active { scale: .97 }
   .thumb img { transition: filter .35s, scale .6s var(--ease) }
   .lineup img { transition: filter .4s }
-  .js [data-reveal] { transition: clip-path .7s steps(6, end) }
+  .js [data-reveal] { transition: clip-path .45s steps(5, end) }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero { height: 100svh }

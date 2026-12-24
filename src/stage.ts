@@ -172,7 +172,7 @@ async function renderer(g: WebGL2RenderingContext) {
   // stage.bin is every second pixel. Larger screens then fetch the other three
   // quarters and draw every pixel at half the size.
   const save = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-  if (stage.clientWidth >= 700 && !save) fetch(asset('stage-fine.bin')).then(r => r.ok ? r.arrayBuffer() : null).then(rest => {
+  if (stage.clientWidth >= 700 && !save) fetch(asset('stage-fine.bin'), { priority: 'low' } as RequestInit).then(r => r.ok ? r.arrayBuffer() : null).then(rest => {
     if (!rest || g.isContextLost()) return;
     const all = new Uint8Array(points.byteLength + rest.byteLength);
     all.set(new Uint8Array(points)); all.set(new Uint8Array(rest), points.byteLength);
@@ -279,7 +279,10 @@ async function renderer(g: WebGL2RenderingContext) {
     g.uniform1i(show.use().last, 0);
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
     canvas.hidden = false;
-    stage.classList.remove('loading');
+    if (stage.classList.contains('loading')) {
+      stage.classList.remove('loading');
+      dispatchEvent(new Event('stage-ready'));
+    }
   };
 }
 function smooth(a: number, b: number, v: number) {
@@ -306,7 +309,7 @@ function start() {
   if (!frame && visible) { last = 0; frame = requestAnimationFrame(tick); }
 }
 // Without WebGL2, or if the scan fails to load, the poster stays as it is.
-const fail = () => { canvas.hidden = true; stage.classList.remove('loading'); };
+const fail = () => { canvas.hidden = true; stage.classList.remove('loading'); dispatchEvent(new Event('stage-ready')); };
 if (gl) {
   stage.classList.add('loading');
   renderer(gl).then(result => { draw = result; start(); }).catch(fail);
